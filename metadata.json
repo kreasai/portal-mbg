@@ -1,0 +1,5 @@
+{
+  "name": "MBG Converter",
+  "description": "Convert nominal values to MBG currency and vice versa.",
+  "requestFramePermissions": []
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ArrowDownUp, Coins, Wallet, Briefcase, ShoppingCart, Calculator, Utensils, Train, Landmark, Bike, Soup, Smartphone, GraduationCap, Car, Plane, Gamepad2, PieChart, ChevronLeft, Layers } from 'lucide-react';
+import { ArrowDownUp, Coins, Wallet, Briefcase, ShoppingCart, Calculator, Utensils, Train, Landmark, Bike, Soup, Smartphone, GraduationCap, Car, Plane, Gamepad2, PieChart, ChevronLeft, Layers, Info, Plus, Trash2 } from 'lucide-react';
 
 const MBG_RATE = 355_000_000_000_000; // 355 Triliun
 
@@ -26,6 +26,7 @@ const parseFormattedNumber = (value: string) => {
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<'home' | 'converter' | 'salary' | 'shop' | 'meal' | 'leak' | 'stack'>('home');
+  const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   const menuItems = [
     { id: 'converter', title: 'Konverter MBG', desc: 'Hitung konversi Rupiah ke MBG', icon: <Calculator size={32} /> },
@@ -39,6 +40,38 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-[#F2F8FA] flex flex-col items-center p-4 sm:p-8 font-sans text-[#0B2146] selection:bg-[#C0DFE8]">
       
+      {/* Disclaimer Icon */}
+      <div className="fixed top-4 right-4 z-50">
+        <button 
+          onClick={() => setShowDisclaimer(true)} 
+          className="bg-white/80 backdrop-blur p-2 rounded-full shadow-md text-[#0B2146] hover:bg-white transition-all border border-[#C0DFE8] hover:scale-110 active:scale-95"
+          title="Disclaimer"
+        >
+          <Info size={24} />
+        </button>
+      </div>
+
+      {/* Disclaimer Modal */}
+      {showDisclaimer && (
+        <div className="fixed inset-0 bg-[#0B2146]/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={() => setShowDisclaimer(false)}>
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl border border-[#C0DFE8] text-center animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+            <div className="bg-[#F2F8FA] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-[#C69C38]">
+              <Info size={32} />
+            </div>
+            <h3 className="text-xl font-black text-[#0B2146] mb-2">Disclaimer</h3>
+            <p className="text-[#0B2146]/70 text-sm leading-relaxed mb-6 font-medium">
+              Aplikasi ini dibuat murni untuk hiburan dan sarkasme semata. Tidak ada niat untuk menyudutkan, menyinggung, atau menyerang pihak, instansi, maupun program manapun.
+            </p>
+            <button 
+              onClick={() => setShowDisclaimer(false)} 
+              className="bg-[#0B2146] text-white font-bold py-3 px-6 rounded-xl w-full hover:bg-[#0B2146]/90 transition-colors shadow-md"
+            >
+              Paham, Lanjutkan!
+            </button>
+          </div>
+        </div>
+      )}
+
       {activeTab === 'home' ? (
         <main className="w-full max-w-4xl relative z-10 flex flex-col items-center justify-center min-h-[85vh] animate-in fade-in zoom-in-95 duration-500">
           {/* Header */}
@@ -384,15 +417,34 @@ function MealTab() {
 
 // --- TAB 5: SIMULASI POTONGAN (LEAKAGE) ---
 function LeakTab() {
-  const [rapat, setRapat] = useState<number>(10);
-  const [vendor, setVendor] = useState<number>(15);
-  const [oknum, setOknum] = useState<number>(20);
+  const [kids, setKids] = useState<string>('82.000.000');
+  const [deductions, setDeductions] = useState<{id: string, name: string, percentage: number}[]>([
+    { id: '1', name: 'Biaya Rapat & Studi Banding', percentage: 10 },
+    { id: '2', name: 'Keuntungan Vendor / Katering', percentage: 15 },
+  ]);
+  const [newName, setNewName] = useState('');
 
-  const totalPotongan = rapat + vendor + oknum;
+  const numKids = parseFormattedNumber(kids);
+  const totalPotongan = deductions.reduce((sum, d) => sum + d.percentage, 0);
   const sisaPersen = Math.max(0, 100 - totalPotongan);
   
   const sisaDana = (MBG_RATE * sisaPersen) / 100;
-  const budgetPerPorsi = sisaDana / (82000000 * 365); // Asumsi 82jt anak, 365 hari
+  const budgetPerPorsi = (numKids > 0) ? sisaDana / (numKids * 365) : 0; // Asumsi 365 hari
+
+  const updateDeduction = (id: string, val: number) => {
+    setDeductions(deductions.map(d => d.id === id ? { ...d, percentage: val } : d));
+  };
+
+  const removeDeduction = (id: string) => {
+    setDeductions(deductions.filter(d => d.id !== id));
+  };
+
+  const addDeduction = () => {
+    if (newName.trim()) {
+      setDeductions([...deductions, { id: Date.now().toString(), name: newName.trim(), percentage: 0 }]);
+      setNewName('');
+    }
+  };
 
   return (
     <div className="animate-in fade-in duration-500 space-y-6">
@@ -401,38 +453,57 @@ function LeakTab() {
         <p className="text-sm text-[#0B2146]/70">Dari 355 Triliun, berapa persen yang beneran sampai ke piring anak?</p>
       </div>
 
+      <div className="space-y-2">
+        <label className="text-sm font-bold text-[#0B2146]">Jumlah Penerima (Anak)</label>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={kids}
+          onChange={(e) => setKids(formatNumberInput(e.target.value))}
+          className="w-full bg-[#F8FBFB] border-2 border-[#C0DFE8] focus:border-[#0B2146] focus:ring-4 focus:ring-[#0B2146]/10 rounded-2xl py-3 px-4 font-bold text-[#0B2146] outline-none transition-all"
+        />
+      </div>
+
       <div className="space-y-5 bg-[#F2F8FA] p-5 rounded-2xl border border-[#C0DFE8]">
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm font-bold text-[#0B2146]">
-            <span>Biaya Rapat & Studi Banding</span>
-            <span className="text-[#C69C38]">{rapat}%</span>
-          </div>
-          <input 
-            type="range" min="0" max="50" value={rapat} onChange={(e) => setRapat(Number(e.target.value))}
-            className="w-full accent-[#0B2146]"
-          />
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-bold text-[#0B2146] text-sm">Daftar Potongan Anggaran</h3>
+          <span className="text-xs font-bold bg-[#0B2146] text-white px-2 py-1 rounded-md">Total: {totalPotongan}%</span>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm font-bold text-[#0B2146]">
-            <span>Keuntungan Vendor / Katering</span>
-            <span className="text-[#C69C38]">{vendor}%</span>
+        {deductions.map((d) => (
+          <div key={d.id} className="space-y-2 bg-white p-3 rounded-xl border border-[#C0DFE8]/60 shadow-sm">
+            <div className="flex justify-between items-center text-sm font-bold text-[#0B2146]">
+              <span className="truncate pr-2">{d.name}</span>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="text-[#C69C38] w-8 text-right">{d.percentage}%</span>
+                <button onClick={() => removeDeduction(d.id)} className="text-red-400 hover:text-red-600 transition-colors" title="Hapus">
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </div>
+            <input 
+              type="range" min="0" max="100" value={d.percentage} onChange={(e) => updateDeduction(d.id, Number(e.target.value))}
+              className="w-full accent-[#0B2146]"
+            />
           </div>
-          <input 
-            type="range" min="0" max="50" value={vendor} onChange={(e) => setVendor(Number(e.target.value))}
-            className="w-full accent-[#0B2146]"
-          />
-        </div>
+        ))}
 
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm font-bold text-[#0B2146]">
-            <span>Jatah "Oknum" (Paham Lah Ya)</span>
-            <span className="text-[#C69C38]">{oknum}%</span>
-          </div>
+        <div className="flex gap-2 pt-2">
           <input 
-            type="range" min="0" max="80" value={oknum} onChange={(e) => setOknum(Number(e.target.value))}
-            className="w-full accent-[#0B2146]"
+            type="text" 
+            value={newName} 
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="Nama potongan baru..."
+            className="flex-1 bg-white border border-[#C0DFE8] rounded-xl px-3 py-2 text-sm font-medium text-[#0B2146] outline-none focus:border-[#0B2146]"
+            onKeyDown={(e) => e.key === 'Enter' && addDeduction()}
           />
+          <button 
+            onClick={addDeduction}
+            disabled={!newName.trim()}
+            className="bg-[#0B2146] text-white p-2 rounded-xl disabled:opacity-50 hover:bg-[#0B2146]/90 transition-colors"
+          >
+            <Plus size={20} />
+          </button>
         </div>
       </div>
 
@@ -443,7 +514,7 @@ function LeakTab() {
         </div>
         
         <div className="mt-4 pt-4 border-t border-[#F2F8FA]">
-          <div className="text-xs text-[#0B2146]/70 mb-1">Asumsi 82 Juta Anak x 365 Hari, budget per porsi jadi:</div>
+          <div className="text-xs text-[#0B2146]/70 mb-1">Asumsi {kids || '0'} Anak x 365 Hari, budget per porsi jadi:</div>
           <div className="text-2xl font-bold text-[#0B2146]">
             {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(budgetPerPorsi)} / porsi
           </div>

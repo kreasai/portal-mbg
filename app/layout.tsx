@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
-  title: 'MBG Converter',
-  description: 'Convert nominal values to MBG currency and vice versa.',
+  title: 'Portal MBG',
+  description: 'Makan Bergizi Gratis? Mari kita hitung realitanya dengan angka yang bikin pusing.',
 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
